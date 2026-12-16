@@ -5,8 +5,8 @@ const create = async (userData) => {
     return await User.create(userData);
 };
 
-const findByEmail = async (email, societyId) => {
-    return await User.findOne({ email, societyId }).select('+password');
+const findByEmail = async (email) => {
+    return await User.findOne({ email }).select('+password');
 };
 
 const findByMobileNumber = async (mobileNumber, societyId) => {

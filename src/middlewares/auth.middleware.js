@@ -2,7 +2,12 @@
 const jwt = require('jsonwebtoken');
 const mongoose = require('mongoose');
 
-const authenticate = (req, res, next) => {
+const User = require('../modules/user/user.model');
+
+const authenticate = async (req, res, next) => {
+    let decoded;
+
+    // Step 1: Verify JWT
     try {
         const authHeader = req.headers.authorization;
 
@@ -22,7 +27,7 @@ const authenticate = (req, res, next) => {
             });
         }
 
-        const decoded = jwt.verify(token, process.env.JWT_SECRET);
+        decoded = jwt.verify(token, process.env.JWT_SECRET);
 
         if (
             !decoded.userId ||
@@ -37,19 +42,49 @@ const authenticate = (req, res, next) => {
             });
         }
 
-        req.user = {
-            userId: decoded.userId,
-            role: decoded.role,
-            societyId: decoded.societyId
-        };
-
-        next();
-
     } catch (error) {
         return res.status(401).json({
             success: false,
             message: 'Invalid or expired authentication token'
         });
+    }
+
+    // Step 2: Verify that the user still exists and is active
+    try {
+        const user = await User.findOne({
+            _id: decoded.userId,
+            societyId: decoded.societyId,
+            isActive: true
+        }).select('name role societyId employeeId');
+
+        if (!user) {
+            return res.status(401).json({
+                success: false,
+                message: 'User account not found or inactive'
+            });
+        }
+
+        // Reject tokens with outdated role information
+        if (decoded.role !== user.role) {
+            return res.status(401).json({
+                success: false,
+                message: 'User permissions have changed. Please login again'
+            });
+        }
+
+        // Use trusted database information
+        req.user = {
+            userId: user._id.toString(),
+            role: user.role,
+            societyId: user.societyId.toString(),
+            name: user.name,
+            employeeId: user.employeeId
+        };
+
+        next();
+
+    } catch (error) {
+        next(error);
     }
 };
 

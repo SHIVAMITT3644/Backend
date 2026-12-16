@@ -42,6 +42,33 @@ const userSchema = new mongoose.Schema(
             required: true
         },
 
+        // Guard-specific fields
+        employeeId: {
+            type: String,
+            trim: true,
+            uppercase: true,
+            default: null
+        },
+
+        shiftTime: {
+            type: String,
+            trim: true,
+            default: null
+        },
+
+        experienceYears: {
+            type: Number,
+            min: 0,
+            default: null
+        },
+
+        address: {
+            type: String,
+            trim: true,
+            maxlength: 300,
+            default: null
+        },
+
         joinedAt: {
             type: Date,
             default: Date.now
@@ -59,7 +86,7 @@ const userSchema = new mongoose.Schema(
 
 // Unique email within each society
 userSchema.index(
-    { societyId: 1, email: 1 },
+    { email: 1 },
     { unique: true }
 );
 
@@ -79,6 +106,18 @@ userSchema.index(
         }
     }
 );
+
+// Unique employee ID within each society
+userSchema.index(
+    { societyId: 1, employeeId: 1 },
+    {
+        unique: true,
+        partialFilterExpression: {
+            employeeId: { $type: 'string' }
+        }
+    }
+);
+
 const User = mongoose.model('User', userSchema);
 
 module.exports = User;

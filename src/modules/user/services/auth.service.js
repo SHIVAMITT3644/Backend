@@ -31,15 +31,14 @@ const getSafeUser = (user) => {
     return userObject;
 };
 
-// Register new user
+// Register user (kept for internal use; no public registration route)
 const registerUser = async (userData) => {
     const existingEmail = await userRepository.findByEmail(
-        userData.email,
-        userData.societyId
+        userData.email
     );
 
     if (existingEmail) {
-        const error = new Error('Email already registered in this society');
+        const error = new Error('Email already registered');
         error.statusCode = 409;
         throw error;
     }
@@ -55,7 +54,6 @@ const registerUser = async (userData) => {
         throw error;
     }
 
-    // Hash password before saving
     const hashedPassword = await bcrypt.hash(userData.password, 12);
 
     const user = await userRepository.create({
@@ -69,9 +67,9 @@ const registerUser = async (userData) => {
     };
 };
 
-// Login existing user
-const loginUser = async ({ email, password, societyId }) => {
-    const user = await userRepository.findByEmail(email, societyId);
+// Login using email and password only
+const loginUser = async ({ email, password }) => {
+    const user = await userRepository.findByEmail(email);
 
     if (!user) {
         const error = new Error('Invalid email or password');
@@ -85,7 +83,6 @@ const loginUser = async ({ email, password, societyId }) => {
         throw error;
     }
 
-    // Compare entered password with stored hash
     const isPasswordValid = await bcrypt.compare(
         password,
         user.password

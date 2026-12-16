@@ -118,11 +118,18 @@ router.post(
 const userController = require('../modules/user/controllers/user.controller');
 
 const {
+    createUserSchema,
     updateUserSchema
 } = require('../modules/user/validators/user.validation');
 
 // Only authenticated admins can manage users
 router.route('/users')
+    .post(
+        authenticate,
+        authorize('admin'),
+        validate(createUserSchema),
+        userController.createUser
+    )
     .get(
         authenticate,
         authorize('admin'),
@@ -402,5 +409,45 @@ router.delete(
     authorize('admin', 'flatOwner'),
     domesticStaffController.deleteDomesticStaff
 );
+
+
+// ================= STAFF ATTENDANCE MODULE =================
+
+const attendanceController = require('../modules/staff-attendance/controllers/staff-attendance.controller');
+
+const {
+    createAttendanceSchema
+} = require('../modules/staff-attendance/validators/staff-attendance.validation');
+
+
+// ================= STAFF ATTENDANCE ROUTES =================
+
+// Mark attendance - Guard only
+router.post(
+    '/staff-attendance',
+    authenticate,
+    authorize('guard'),
+    validate(createAttendanceSchema),
+    attendanceController.markAttendance
+);
+
+
+// Get attendance history - Admin and Flat Owner
+router.get(
+    '/staff-attendance',
+    authenticate,
+    authorize('admin', 'flatOwner'),
+    attendanceController.getAllAttendance
+);
+
+// Get attendance by ID - Admin and Flat Owner
+router.get(
+    '/staff-attendance/:id',
+    authenticate,
+    authorize('admin', 'flatOwner'),
+    attendanceController.getAttendanceById
+);
+
+
 
 module.exports = router;
